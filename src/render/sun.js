@@ -8,7 +8,10 @@ export function createSun(textures) {
   const light = new THREE.DirectionalLight(0xfff0dc, 3.4);
   light.position.copy(dir).multiplyScalar(1000);
 
-  const ambient = new THREE.AmbientLight(0x4a5a8a, 0.35);
+  // weak blue light from the other side, so the night side of the ship is not black
+  const fill = new THREE.DirectionalLight(0x7f95d0, 0.9);
+  fill.position.copy(dir).multiplyScalar(-1000).add(new THREE.Vector3(0, 300, 500));
+  const ambient = new THREE.AmbientLight(0x6070a0, 0.9);
 
   const sprite = new THREE.Sprite(new THREE.SpriteNodeMaterial({
     map: textures.glow,
@@ -25,6 +28,7 @@ export function createSun(textures) {
     direction: dir,
     light,
     ambient,
+    fill,
     sprite,
     // the sun sprite is placed on a sphere around the camera, like the sky
     update(camera) {

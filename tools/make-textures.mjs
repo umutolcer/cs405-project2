@@ -321,7 +321,7 @@ function makeHull() {
           const k = groove ? 0.35 : shade * wear;
           setPixel(color, px, py, paint[0] * k, paint[1] * k, paint[2] * k);
           // R = occlusion, G = roughness, B = metalness (same layout as a glTF ORM map)
-          setPixel(orm, px, py, groove ? 150 : 255, groove ? 230 : 255 * (0.3 + 0.25 * scratch), groove ? 120 : 255 * 0.85);
+          setPixel(orm, px, py, groove ? 150 : 255, groove ? 230 : 255 * (0.35 + 0.25 * scratch), groove ? 90 : 255 * 0.55);
           let e = 0;
           if (hasWindows && y > cell * 0.4 && y < cell * 0.6 && x > 14 && x < cell - 14 && (x % 18) < 11) e = 1;
           if (cy === cells - 1 && cx === 1 && Math.hypot(x - cell / 2, y - cell / 2) < 20) e = 1; // one round light

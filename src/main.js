@@ -3,6 +3,7 @@ import { loadTextures } from './render/textures.js';
 import { createSky } from './render/sky.js';
 import { createSun } from './render/sun.js';
 import { createPlanet } from './render/planet.js';
+import { createShip } from './game/ship.js';
 import { CAMERA_NEAR, CAMERA_FAR, PLANET_POSITION } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -32,7 +33,17 @@ async function main() {
   const params = new URLSearchParams(location.search);
   // ?seam=naive draws the planet without the seam fix, to compare (see the report)
   const planet = createPlanet(textures, sun.direction, { fixSeam: params.get('seam') !== 'naive' });
-  scene.add(sky.mesh, sun.sprite, sun.light, sun.ambient, planet.group);
+  scene.add(sky.mesh, sun.sprite, sun.light, sun.fill, sun.ambient, planet.group);
+
+  // the sky texture also lights the metal parts of the ship (environment map)
+  const env = textures.sky.clone();
+  env.mapping = THREE.EquirectangularReflectionMapping;
+  env.needsUpdate = true;
+  scene.environment = env;
+  scene.environmentIntensity = 1.2;
+
+  const ship = createShip(textures);
+  scene.add(ship.root);
 
   const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, CAMERA_NEAR, CAMERA_FAR);
 
@@ -44,6 +55,7 @@ async function main() {
 
   // temporary camera: it flies straight toward the planet (the ship comes in the next stage)
   let travelled = Number(params.get('at') ?? 0);
+  let elapsed = 0;
   const demoSpeed = Number(params.get('demo') ?? 400);
   const look = new THREE.Vector3(...PLANET_POSITION);
 
@@ -53,9 +65,19 @@ async function main() {
   renderer.setAnimationLoop((now) => {
     timer.update(now);
     const dt = Math.min(timer.getDelta(), 0.1);
-    travelled += demoSpeed * dt;
-    camera.position.set(0, 0, -travelled);
-    camera.lookAt(look);
+    elapsed += dt;
+    ship.update(dt, elapsed, Math.sin(elapsed), 0.6 + 0.3 * Math.sin(elapsed * 0.7));
+    if (params.has('at')) {
+      // flying toward the planet (used for the seam comparison)
+      travelled += demoSpeed * dt;
+      camera.position.set(0, 0, -travelled);
+      camera.lookAt(look);
+    } else {
+      // look at the ship from the side while it turns slowly
+      const a = Number(params.get('angle') ?? elapsed * 0.4);
+      camera.position.set(Math.sin(a) * 13, 3.5, Math.cos(a) * 13);
+      camera.lookAt(0, 0, 0);
+    }
     sky.update(camera);
     sun.update(camera);
     planet.update(dt);
