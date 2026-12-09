@@ -11,3 +11,19 @@ export const SUN_DIRECTION = [1.0, 0.28, 0.12];
 export const SKY_RADIUS = 20000;
 export const CAMERA_NEAR = 0.5;
 export const CAMERA_FAR = 30000;
+
+// ---- ship and flight ----
+export const SPEED_MIN = 45; // the ship can never stop
+export const SPEED_MAX = 120;
+export const SPEED_START = 75;
+export const SPEED_ACCEL = 45; // change of speed per second while W / S is held
+export const STEER_SPEED = 42; // sideways speed at full stick
+export const STEER_SMOOTH = 7; // how fast the sideways velocity follows the keys (1/s)
+export const FLY_LIMIT_X = 85; // the ship stays inside this box around the route
+export const FLY_LIMIT_Y = 55;
+
+// ---- chase camera ----
+export const CHASE_OFFSET = [0, 3.4, 14]; // behind and above the ship
+export const CHASE_LOOK_AHEAD = [0, 0.8, -40]; // the camera looks at a point in front of the ship
+export const CHASE_POSITION_TIME = 0.5; // seconds one Bezier segment of the camera takes
+export const CHASE_LOOK_TIME = 0.35;

@@ -4,7 +4,12 @@ import { createSky } from './render/sky.js';
 import { createSun } from './render/sun.js';
 import { createPlanet } from './render/planet.js';
 import { createShip } from './game/ship.js';
-import { CAMERA_NEAR, CAMERA_FAR, PLANET_POSITION } from './config.js';
+import { Flight } from './game/flight.js';
+import { Input } from './game/input.js';
+import { CameraRig } from './camera/rig.js';
+import {
+  CAMERA_NEAR, CAMERA_FAR, PLANET_POSITION, WIN_RADIUS,
+} from './config.js';
 
 const canvas = document.getElementById('game');
 
@@ -26,11 +31,11 @@ async function main() {
   await renderer.init();
 
   const textures = await loadTextures(renderer);
+  const params = new URLSearchParams(location.search);
 
   const scene = new THREE.Scene();
   const sky = createSky(textures);
   const sun = createSun(textures);
-  const params = new URLSearchParams(location.search);
   // ?seam=naive draws the planet without the seam fix, to compare (see the report)
   const planet = createPlanet(textures, sun.direction, { fixSeam: params.get('seam') !== 'naive' });
   scene.add(sky.mesh, sun.sprite, sun.light, sun.fill, sun.ambient, planet.group);
@@ -46,6 +51,14 @@ async function main() {
   scene.add(ship.root);
 
   const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, CAMERA_NEAR, CAMERA_FAR);
+  const input = new Input();
+  const flight = new Flight();
+  const rig = new CameraRig(camera);
+
+  // debug: ?start=7400 puts the ship near the planet, ?seamview=1.0 turns the planet to a given angle
+  flight.reset(Number(params.get('start') ?? 0));
+  if (params.has('seamview')) { planet.update = () => {}; planet.body.rotation.y = Number(params.get('seamview')) || Math.PI / 2; }
+  rig.snap(flight.position, flight.velocity);
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -53,35 +66,36 @@ async function main() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // temporary camera: it flies straight toward the planet (the ship comes in the next stage)
-  let travelled = Number(params.get('at') ?? 0);
+  const planetCenter = new THREE.Vector3(...PLANET_POSITION);
   let elapsed = 0;
-  const demoSpeed = Number(params.get('demo') ?? 400);
-  const look = new THREE.Vector3(...PLANET_POSITION);
+  let arrived = false;
 
-
-  if (params.has('seamview')) { planet.update = () => {}; planet.body.rotation.y = Number(params.get('seamview')) || Math.PI / 2; } // turn the seam toward the camera
   const timer = new THREE.Timer();
   renderer.setAnimationLoop((now) => {
     timer.update(now);
     const dt = Math.min(timer.getDelta(), 0.1);
     elapsed += dt;
-    ship.update(dt, elapsed, Math.sin(elapsed), 0.6 + 0.3 * Math.sin(elapsed * 0.7));
-    if (params.has('at')) {
-      // flying toward the planet (used for the seam comparison)
-      travelled += demoSpeed * dt;
-      camera.position.set(0, 0, -travelled);
-      camera.lookAt(look);
-    } else {
-      // look at the ship from the side while it turns slowly
-      const a = Number(params.get('angle') ?? elapsed * 0.4);
-      camera.position.set(Math.sin(a) * 13, 3.5, Math.cos(a) * 13);
-      camera.lookAt(0, 0, 0);
+
+    flight.update(dt, input);
+    ship.root.position.copy(flight.position);
+    ship.lean(dt, flight.steerX, flight.steerY);
+    ship.update(dt, elapsed, flight.steerX, 0.35 + 0.65 * flight.throttle);
+
+    // the field of view opens a little with speed
+    camera.fov = 60 + 10 * flight.throttle;
+    camera.updateProjectionMatrix();
+    rig.update(dt, flight.position, flight.velocity);
+
+    if (!arrived && flight.position.distanceTo(planetCenter) < WIN_RADIUS) {
+      arrived = true;
+      console.log('arrived at the planet after', elapsed.toFixed(1), 's');
     }
+
     sky.update(camera);
     sun.update(camera);
     planet.update(dt);
     renderer.render(scene, camera);
+    input.endFrame();
   });
 }
 

@@ -111,6 +111,13 @@ export function createShip(textures) {
     cockpit,
     nozzles: flames, // laser and exhaust particles start here
     radius: 2.0, // bounding sphere used for collisions
+    // lean the ship into the turn: bank (roll) and a little yaw and pitch of the whole ship
+    lean(dt, steerX, steerY) {
+      const k = 1 - Math.exp(-6 * dt);
+      hull.rotation.z += (-steerX * 0.55 - hull.rotation.z) * k;
+      root.rotation.y += (-steerX * 0.12 - root.rotation.y) * k;
+      root.rotation.x += (steerY * 0.1 - root.rotation.x) * k;
+    },
     // steer is -1..1 (left..right), power is 0..1 (how much the engines burn)
     update(dt, time, steer = 0, power = 0.6) {
       wings.forEach((wing, i) => {
