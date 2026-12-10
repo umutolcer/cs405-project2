@@ -3,8 +3,7 @@ import { loadTextures } from './render/textures.js';
 import { createSky } from './render/sky.js';
 import { createSun } from './render/sun.js';
 import { createPlanet } from './render/planet.js';
-import { createShip } from './game/ship.js';
-import { Flight } from './game/flight.js';
+import { Game } from './game/game.js';
 import { Input } from './game/input.js';
 import { CameraRig } from './camera/rig.js';
 import {
@@ -47,16 +46,16 @@ async function main() {
   scene.environment = env;
   scene.environmentIntensity = 1.2;
 
-  const ship = createShip(textures);
-  scene.add(ship.root);
+  const game = new Game(scene, textures);
+  const { flight } = game;
+  window.game = game; // handle for the browser console (debugging and the demo)
 
   const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, CAMERA_NEAR, CAMERA_FAR);
   const input = new Input();
-  const flight = new Flight();
   const rig = new CameraRig(camera);
 
   // debug: ?start=7400 puts the ship near the planet, ?seamview=1.0 turns the planet to a given angle
-  flight.reset(Number(params.get('start') ?? 0));
+  game.reset(Number(params.get('start') ?? 0));
   if (params.has('seamview')) { planet.update = () => {}; planet.body.rotation.y = Number(params.get('seamview')) || Math.PI / 2; }
   rig.snap(flight.position, flight.velocity);
 
@@ -76,10 +75,8 @@ async function main() {
     const dt = Math.min(timer.getDelta(), 0.1);
     elapsed += dt;
 
-    flight.update(dt, input);
-    ship.root.position.copy(flight.position);
-    ship.lean(dt, flight.steerX, flight.steerY);
-    ship.update(dt, elapsed, flight.steerX, 0.35 + 0.65 * flight.throttle);
+    game.update(dt, input);
+    if (game.events.some((e) => e.type === 'hit')) console.log('hit! lives left:', game.lives);
 
     // the field of view opens a little with speed
     camera.fov = 60 + 10 * flight.throttle;

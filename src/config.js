@@ -27,3 +27,15 @@ export const CHASE_OFFSET = [0, 3.4, 14]; // behind and above the ship
 export const CHASE_LOOK_AHEAD = [0, 0.8, -40]; // the camera looks at a point in front of the ship
 export const CHASE_POSITION_TIME = 0.5; // seconds one Bezier segment of the camera takes
 export const CHASE_LOOK_TIME = 0.35;
+
+// ---- asteroids ----
+export const ASTEROID_COUNT = 56;
+export const ASTEROID_FIRST_Z = 450; // nothing in the first meters of the route
+export const ASTEROID_LAST_Z = 7200; // nothing right at the planet
+export const ASTEROID_MIN_RADIUS = 4;
+export const ASTEROID_MAX_RADIUS = 15;
+
+// ---- lives ----
+export const START_LIVES = 3;
+export const INVULNERABLE_TIME = 2; // seconds after a hit
+export const BLINK_PERIOD = 0.12;
