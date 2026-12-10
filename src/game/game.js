@@ -5,7 +5,9 @@ import { Asteroids } from './asteroids.js';
 import { Laser } from './laser.js';
 import { Particles } from './particles.js';
 import { sphereSphere } from '../math/collision.js';
-import { START_LIVES, INVULNERABLE_TIME, BLINK_PERIOD } from '../config.js';
+import {
+  START_LIVES, INVULNERABLE_TIME, BLINK_PERIOD, PLANET_POSITION, WIN_RADIUS,
+} from '../config.js';
 
 // All the rules of the game: flight, asteroids, collisions, lives and score.
 // Rendering of the scene happens in main.js.
@@ -20,6 +22,8 @@ export class Game {
     scene.add(this.ship.root, this.asteroids.mesh);
     this.muzzles = { left: new THREE.Vector3(), right: new THREE.Vector3() };
     this.exhaustTimer = 0;
+    this.planetCenter = new THREE.Vector3(...PLANET_POSITION);
+    this.startDistance = 0;
     this.time = 0;
     this.reset();
   }
@@ -32,10 +36,17 @@ export class Game {
     this.score = 0;
     this.invulnerable = 0;
     this.time = 0;
+    this.arrived = false;
+    this.destroyed = false;
+    this.particles.clear();
     this.ship.root.visible = true;
     this.ship.root.position.copy(this.flight.position);
     this.events = [];
+    this.startDistance = this.distanceToTarget;
   }
+
+  // distance to the edge of the winning sphere around the planet
+  get distanceToTarget() { return this.flight.position.distanceTo(this.planetCenter) - WIN_RADIUS; }
 
   get isOver() { return this.lives <= 0; }
 
@@ -52,6 +63,26 @@ export class Game {
     this.collideShip(dt);
     this.updateBlink(dt);
     this.emitExhaust(dt);
+    this.particles.update(dt);
+    if (!this.arrived && !this.isOver && this.distanceToTarget <= 0) {
+      this.arrived = true;
+      this.events.push({ type: 'win' });
+    }
+    if (this.isOver && !this.destroyed) this.destroyShip();
+  }
+
+  // the last life is gone: the ship blows up
+  destroyShip() {
+    this.destroyed = true;
+    this.ship.root.visible = false;
+    this.particles.explode(this.flight.position, 5, this.flight.velocity.clone().multiplyScalar(0.3));
+    this.events.push({ type: 'destroyed-ship' });
+  }
+
+  // the game is not running (start screen, intro, win, game over): only the visual effects move
+  idle(dt) {
+    this.time += dt;
+    this.ship.update(dt, this.time, 0, 0.3);
     this.particles.update(dt);
   }
 

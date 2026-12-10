@@ -6,9 +6,10 @@ import { createPlanet } from './render/planet.js';
 import { Game } from './game/game.js';
 import { Input } from './game/input.js';
 import { CameraRig } from './camera/rig.js';
-import {
-  CAMERA_NEAR, CAMERA_FAR, PLANET_POSITION, WIN_RADIUS,
-} from './config.js';
+import { Flow } from './game/flow.js';
+import { Hud } from './ui/hud.js';
+import { Screens } from './ui/screens.js';
+import { CAMERA_NEAR, CAMERA_FAR } from './config.js';
 
 const canvas = document.getElementById('game');
 
@@ -55,9 +56,16 @@ async function main() {
   const rig = new CameraRig(camera);
 
   // debug: ?start=7400 puts the ship near the planet, ?seamview=1.0 turns the planet to a given angle
-  game.reset(Number(params.get('start') ?? 0));
+  const startZ = Number(params.get('start') ?? 0);
+  game.reset(startZ);
   if (params.has('seamview')) { planet.update = () => {}; planet.body.rotation.y = Number(params.get('seamview')) || Math.PI / 2; }
-  rig.snap(flight.position, flight.velocity);
+  rig.snap(game.flight.position, game.flight.velocity);
+
+  const hud = new Hud(document.getElementById('hud'));
+  const screens = new Screens(document.getElementById('overlay'));
+  const flow = new Flow({ game, rig, camera, input, hud, screens, startZ });
+  window.flow = flow;
+  if (params.has('autostart')) flow.restart();
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -65,28 +73,16 @@ async function main() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  const planetCenter = new THREE.Vector3(...PLANET_POSITION);
-  let elapsed = 0;
-  let arrived = false;
-
   const timer = new THREE.Timer();
   renderer.setAnimationLoop((now) => {
     timer.update(now);
     const dt = Math.min(timer.getDelta(), 0.1);
-    elapsed += dt;
 
-    game.update(dt, input);
-    if (game.events.some((e) => e.type === 'hit')) console.log('hit! lives left:', game.lives);
+    flow.update(dt);
 
     // the field of view opens a little with speed
-    camera.fov = 60 + 10 * flight.throttle;
+    camera.fov = 60 + 10 * game.flight.throttle;
     camera.updateProjectionMatrix();
-    rig.update(dt, flight.position, flight.velocity);
-
-    if (!arrived && flight.position.distanceTo(planetCenter) < WIN_RADIUS) {
-      arrived = true;
-      console.log('arrived at the planet after', elapsed.toFixed(1), 's');
-    }
 
     sky.update(camera);
     sun.update(camera);

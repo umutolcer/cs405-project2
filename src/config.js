@@ -45,3 +45,20 @@ export const LASER_SPEED = 520; // relative to the ship, along -z
 export const LASER_COOLDOWN = 0.16; // seconds between two shots (limited fire rate)
 export const LASER_RANGE = 1100;
 export const LASER_POOL = 24;
+
+// ---- intro fly-in (camera path before the run starts), relative to the ship ----
+export const INTRO_DURATION = 6.5;
+export const INTRO_CAMERA_KNOTS = [
+  [-170, 70, -520],
+  [-95, 38, -210],
+  [-35, 16, -60],
+  [18, 7, -4],
+  [0, 3.4, 14], // = CHASE_OFFSET, so the intro ends right behind the ship
+];
+export const INTRO_LOOK_KNOTS = [
+  [0, 25, -1400],
+  [0, 14, -600],
+  [0, 5, -150],
+  [0, 1.5, -60],
+  [0, 0.8, -40], // = CHASE_LOOK_AHEAD
+];

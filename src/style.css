@@ -9,3 +9,49 @@ html, body {
   padding: 40px; text-align: center; font-size: 18px; background: #05060a; color: #ffb4a0; white-space: pre-wrap;
 }
 #fatal[hidden] { display: none; }
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; display: none; font-variant-numeric: tabular-nums; }
+.hud-box {
+  position: absolute; top: 18px; padding: 10px 16px; min-width: 190px;
+  background: rgba(6, 10, 24, 0.55); border: 1px solid rgba(140, 180, 255, 0.35); border-radius: 8px;
+  backdrop-filter: blur(3px);
+}
+.hud-left { left: 18px; }
+.hud-right { right: 18px; min-width: 240px; }
+.hud-row { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin: 3px 0; }
+.hud-label { font-size: 12px; letter-spacing: 0.12em; color: #8fb0ff; }
+.hud-value { font-size: 20px; font-weight: 600; }
+.heart { font-size: 24px; margin-left: 3px; }
+.heart.on { color: #ff4d6a; text-shadow: 0 0 8px #ff4d6a; }
+.heart.off { color: #3a3f55; }
+.hud-bar { height: 6px; margin: 4px 0 8px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; overflow: hidden; }
+.hud-bar.small { height: 4px; }
+.hud-bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #4cc9ff, #7dffc0); }
+.hud-corner { position: absolute; left: 20px; bottom: 16px; font-size: 13px; color: #9db6ea; letter-spacing: 0.08em; text-transform: uppercase; }
+#hud-flash { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 30, 30, 0) 35%, rgba(255, 30, 30, 0.65) 100%); opacity: 0; }
+#hud-flash.go { animation: flash 0.7s ease-out; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- screens ---------- */
+#overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+#overlay.dim { background: rgba(2, 4, 12, 0.55); pointer-events: auto; }
+.card {
+  max-width: 640px; padding: 28px 40px; text-align: center;
+  background: rgba(8, 12, 30, 0.82); border: 1px solid rgba(140, 180, 255, 0.4); border-radius: 12px;
+}
+.card.small { padding: 18px 36px; }
+.card h1 { margin: 0 0 8px; font-size: 44px; letter-spacing: 0.18em; }
+.card h2 { margin: 0 0 8px; font-size: 30px; letter-spacing: 0.2em; }
+.card p { margin: 8px 0; color: #c9d6f5; }
+.card .big { font-size: 30px; color: #fff; }
+.card .press { margin-top: 18px; color: #7dffc0; }
+.good { color: #7dffc0; } .bad { color: #ff6a80; }
+table.controls { margin: 14px auto; border-collapse: collapse; text-align: left; font-size: 15px; }
+table.controls td { padding: 3px 14px; }
+table.controls td:first-child { color: #7dd3ff; font-weight: 600; white-space: nowrap; }
+.skip { position: fixed; bottom: 26px; left: 0; right: 0; text-align: center; color: #9db6ea; font-size: 14px; letter-spacing: 0.1em; }
+.banner {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 18px; font-size: 14px;
+  background: rgba(40, 10, 60, 0.7); border: 1px solid rgba(220, 140, 255, 0.5); border-radius: 8px; color: #f0d9ff;
+}

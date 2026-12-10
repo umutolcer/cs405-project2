@@ -64,6 +64,13 @@ export class Particles {
     this.nextFragment = 0;
   }
 
+  // remove every running effect (restart)
+  clear() {
+    for (const s of [...this.sprites, ...this.exhaust]) { s.userData.alive = false; s.visible = false; }
+    for (const f of this.fragments) f.alive = false;
+    this.writeFragments();
+  }
+
   takeSprite() {
     for (let k = 0; k < SPRITES; k++) {
       const s = this.sprites[(this.nextSprite + k) % SPRITES];
