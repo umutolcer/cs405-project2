@@ -53,6 +53,7 @@ async function main() {
 
   const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, CAMERA_NEAR, CAMERA_FAR);
   const input = new Input();
+  input.attachMouse(canvas);
   const rig = new CameraRig(camera);
 
   // debug: ?start=7400 puts the ship near the planet, ?seamview=1.0 turns the planet to a given angle

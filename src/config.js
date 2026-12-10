@@ -62,3 +62,12 @@ export const INTRO_LOOK_KNOTS = [
   [0, 1.5, -60],
   [0, 0.8, -40], // = CHASE_LOOK_AHEAD
 ];
+
+// ---- cockpit view and view switch (ship local frame: nose = -z, up = +y) ----
+export const COCKPIT_POSITION = [0, 0.62, -1.0];
+export const COCKPIT_LOOK = [0, 0.4, -60];
+export const VIEW_SWITCH_TIME = 1.1; // seconds
+
+// ---- God mode ----
+export const GOD_SPEED = 90; // meters per second, Shift makes it 4 times faster
+export const GOD_RETURN_TIME = 1.8;

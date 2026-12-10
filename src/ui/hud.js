@@ -15,7 +15,8 @@ export class Hud {
         <div class="hud-bar small"><div id="hud-throttle"></div></div>
       </div>
       <div id="hud-view" class="hud-corner"></div>
-      <div id="hud-flash"></div>`;
+      <div id="hud-flash"></div>
+      <div id="cockpit-frame"><i></i><i></i><i></i></div>`;
     this.lives = root.querySelector('#hud-lives');
     this.score = root.querySelector('#hud-score');
     this.distance = root.querySelector('#hud-distance');
@@ -24,6 +25,7 @@ export class Hud {
     this.throttle = root.querySelector('#hud-throttle');
     this.view = root.querySelector('#hud-view');
     this.flash = root.querySelector('#hud-flash');
+    this.frame = root.querySelector('#cockpit-frame');
     this.root = root;
     this.last = {};
   }
@@ -36,7 +38,8 @@ export class Hud {
     el.textContent = text;
   }
 
-  update({ lives, score, distance, startDistance, speed, throttle, viewName }) {
+  update({ lives, score, distance, startDistance, speed, throttle, viewName, cockpit = false }) {
+    this.frame.style.display = cockpit ? 'block' : 'none';
     if (this.last.lives !== lives) {
       this.last.lives = lives;
       this.lives.innerHTML = Array.from({ length: START_LIVES }, (_, i) => `<span class="heart ${i < lives ? 'on' : 'off'}">&#9829;</span>`).join('');

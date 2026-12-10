@@ -33,7 +33,7 @@ export function createShip(textures) {
   hull.add(body);
 
   // sharper nose
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.7, 24), darkMetal);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.7, 24, 1, true), darkMetal);
   nose.rotation.x = -Math.PI / 2;
   nose.position.z = -3.55;
   hull.add(nose);
@@ -109,6 +109,7 @@ export function createShip(textures) {
     engines,
     flames,
     cockpit,
+    noseLight,
     nozzles: flames, // laser and exhaust particles start here
     radius: 2.0, // bounding sphere used for collisions
     // lean the ship into the turn: bank (roll) and a little yaw and pitch of the whole ship
