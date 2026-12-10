@@ -39,3 +39,9 @@ export const ASTEROID_MAX_RADIUS = 15;
 export const START_LIVES = 3;
 export const INVULNERABLE_TIME = 2; // seconds after a hit
 export const BLINK_PERIOD = 0.12;
+
+// ---- laser ----
+export const LASER_SPEED = 520; // relative to the ship, along -z
+export const LASER_COOLDOWN = 0.16; // seconds between two shots (limited fire rate)
+export const LASER_RANGE = 1100;
+export const LASER_POOL = 24;
