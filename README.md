@@ -3,7 +3,7 @@
 CS405 Project 2: a 3D space-racer game made with **Three.js r187 (0.187.0), WebGPURenderer and TSL**.
 You fly a spaceship to a target planet, shoot the asteroids on the way and try to arrive with at least one of your three lives left.
 
-- GitHub repository: https://github.com/umutolcer/cs405-project2 (private)
+- GitHub repository: https://github.com/umutolcer/cs405-project2
 - Report: `report.pdf` (screenshots of every part are in `screenshots/`)
 
 ## How to run
