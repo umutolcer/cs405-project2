@@ -9,6 +9,7 @@ import { CameraRig } from './camera/rig.js';
 import { Flow } from './game/flow.js';
 import { Hud } from './ui/hud.js';
 import { Screens } from './ui/screens.js';
+import { createPostProcessing } from './render/post.js';
 import { CAMERA_NEAR, CAMERA_FAR } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -62,6 +63,8 @@ async function main() {
   if (params.has('seamview')) { planet.update = () => {}; planet.body.rotation.y = Number(params.get('seamview')) || Math.PI / 2; }
   rig.snap(game.flight.position, game.flight.velocity);
 
+  // bloom, vignette and the red hit flash; ?post=off draws the plain scene
+  const post = params.get('post') === 'off' ? null : createPostProcessing(renderer, scene, camera);
   const hud = new Hud(document.getElementById('hud'));
   const screens = new Screens(document.getElementById('overlay'));
   const flow = new Flow({ game, rig, camera, input, hud, screens, startZ });
@@ -88,7 +91,11 @@ async function main() {
     sky.update(camera);
     sun.update(camera);
     planet.update(dt);
-    renderer.render(scene, camera);
+    if (post) {
+      if (game.events.some((e) => e.type === 'hit')) post.hit();
+      post.update(dt, game.flight.throttle);
+      post.render();
+    } else renderer.render(scene, camera);
     input.endFrame();
   });
 }

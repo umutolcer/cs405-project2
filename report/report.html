@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>CS405 Project 2 report</title>
+<style>
+@page { size: A4; margin: 12mm 13mm; }
+* { box-sizing: border-box; }
+body { font: 9pt/1.38 "Segoe UI", Arial, sans-serif; color: #1c1c1c; margin: 0; }
+h1 { font-size: 16pt; margin: 0 0 1mm; }
+h2 { break-after: avoid; font-size: 11pt; margin: 4mm 0 1.2mm; padding-bottom: .6mm; border-bottom: .6pt solid #888; }
+h3 { font-size: 9.5pt; margin: 2.6mm 0 .6mm; }
+p { margin: 0 0 1.8mm; text-align: justify; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.2pt solid #333; padding-bottom: 1.6mm; margin-bottom: 2mm; }
+.who { text-align: right; font-size: 8.5pt; }
+.note { font-size: 8pt; color: #444; }
+code { font-family: Consolas, monospace; font-size: 8pt; }
+.cols { display: grid; gap: 3mm; break-inside: avoid; margin: 1.5mm 0 2.5mm; }
+.c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: 1fr 1fr 1fr; }
+figure { margin: 0; } figure img { width: 100%; display: block; border: .5pt solid #bbb; }
+figcaption { font-size: 7.8pt; color: #444; margin-top: .6mm; line-height: 1.25; }
+table.data { border-collapse: collapse; width: 100%; font-size: 8pt; margin: 1mm 0 2mm; }
+table.data th, table.data td { border: .5pt solid #aaa; padding: 1pt 4pt; text-align: left; vertical-align: top; }
+table.data th { background: #eee; }
+li { margin-bottom: 1.2mm; text-align: justify; }
+ul { margin: 0 0 2mm 4mm; padding: 0; }
+</style></head><body>
+<div class="head"><div><h1>Space Racer — Project 2 report</h1>
+<div class="note">CS405 Introduction to Computer Graphics · Fall 2026 · Three.js r187, WebGPURenderer + TSL</div></div>
+<div class="who"><b>Umut Ölçer</b> · 32602<br>umut.olcer@sabanciuniv.edu<br>github.com/umutolcer/cs405-project2</div></div>
+
+<h2>1 · The game in short</h2>
+<p>The player flies a ship over 7.5 km to a planet, shoots 56 asteroids with a laser and has three lives. A run takes about 100 seconds at the default speed (63 s at full speed, 167 s at minimum speed). Everything is in <code>README.md</code>: controls, the technique table with file and function names, assets and libraries. This report is about what went wrong. I played the game automatically with a script that sends real key presses (it steers toward the next rock and holds Space): one full run took 107 s of game time, ended at the planet with two lives left and a score of 31 of 56, and Edge on the Intel UHD Graphics of my laptop drew on average 126 frames per second (the display limit is 144) at 1280 × 720.</p>
+<div class="cols c3">
+  <figure><img src="../screenshots/03-laser-hit.jpg"><figcaption>Laser bolt and an exploding rock (bloom on the bolt).</figcaption></figure>
+  <figure><img src="../screenshots/06-cockpit-view.jpg"><figcaption>Cockpit view after the Bezier view switch.</figcaption></figure>
+  <figure><img src="../screenshots/10-planet-approach.jpg"><figcaption>The planet: day / night boundary, city lights, atmosphere.</figcaption></figure>
+</div>
+
+<h2>2 · Difficulties and how I dealt with them</h2>
+
+<h3>A line on the planet (texture seam, T2)</h3>
+<p>The planet is mapped with <code>u = atan2(z, x) / 2π + 0.5</code> computed in TSL from the object-space position. Along the meridian where <i>u</i> jumps from 1 to 0, the neighbouring pixels of one 2 × 2 quad get <i>u</i> values that are almost a whole texture apart. The GPU derives the mip level from these differences, picks the smallest mip and draws a thin dashed grey line of wrong colour. I did not see it at first: I had the seam facing the camera but the planet far away, and it was invisible. After I rotated the planet so that the seam was on the lit side and flew close (<code>?seam=naive&amp;seamview=2.2&amp;start=6800</code>) the line was clear (left picture). The fix has three parts: a second <i>u</i><sub>2</sub> = fract(<i>u</i> + 0.5) whose jump is on the other side of the planet, the choice of whichever of the two has the smaller <code>fwidth</code> at this pixel, and sampling with explicit gradients (<code>texture(...).grad(...)</code>). The line is gone (right picture). Along the way I also set the horizontal wrap mode of the planet and sky textures to repeat; I first believed a small step in a coast line was a seam problem, but it was only a texel edge. Repeat is still the right setting for a texture that wraps around.</p>
+<div class="cols c2">
+  <figure><img src="../screenshots/12-seam-naive-sampling.png"><figcaption>Plain <code>texture(map, uv)</code>: the dashed grey line is the seam.</figcaption></figure>
+  <figure><img src="../screenshots/13-seam-fixed-sampling.png"><figcaption>Seam-aware gradients: same view, no line.</figcaption></figure>
+</div>
+
+<h3>Camera curves (S2)</h3>
+<p>The first worry was a camera that jerks when a curve is rebuilt. The chase camera builds a new cubic segment of 0.32 s each time the old one ends, with <i>P</i><sub>1</sub> = <i>P</i><sub>0</sub> + <i>v T</i>/3 from the current velocity and <i>P</i><sub>2</sub> = <i>P</i><sub>3</sub> − <i>v</i><sub>target</sub> <i>T</i>/3 at the predicted target position, and <i>t</i> advances by <i>dt / T</i>. I wrote the unit tests before the camera: position and velocity must not jump when a segment ends, the result must be the same at 60 and 144 Hz, and the intro path must have equal tangents on both sides of each joint (<code>tests/bezier.test.js</code>, <code>tests/intro.test.js</code>). The second problem showed up later in a frame of my own test video: while the autopilot steered up and down, the ship sat at the top edge of the picture, because a 0.5 s segment lags too much when the ship changes direction all the time. I shortened the segment times to 0.32 s for the position and 0.22 s for the look-at point. The cockpit switch is defined in the ship's local frame, so its end point moves with the ship: I convert the current camera position into ship space, evaluate the curve there every frame and convert back.</p>
+<div class="cols c2">
+  <figure><svg viewBox="0 0 330 190" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="8.5"><rect width="330" height="190" fill="#f7f8fb" stroke="#bbb"/><polyline points="54.5,20.2 81.1,48.6 110.3,84.4 134.2,105.4" fill="none" stroke="#9aa5c0" stroke-dasharray="3 2" stroke-width="0.8"/><circle cx="81.1" cy="48.6" r="2.4" fill="#fff" stroke="#6b7aa6"/><circle cx="110.3" cy="84.4" r="2.4" fill="#fff" stroke="#6b7aa6"/><polyline points="134.2,105.4 158.1,126.5 177.9,137.2 197.9,146.7" fill="none" stroke="#9aa5c0" stroke-dasharray="3 2" stroke-width="0.8"/><circle cx="158.1" cy="126.5" r="2.4" fill="#fff" stroke="#6b7aa6"/><circle cx="177.9" cy="137.2" r="2.4" fill="#fff" stroke="#6b7aa6"/><polyline points="197.9,146.7 217.9,156.1 248.1,158.7 254.3,162.1" fill="none" stroke="#9aa5c0" stroke-dasharray="3 2" stroke-width="0.8"/><circle cx="217.9" cy="156.1" r="2.4" fill="#fff" stroke="#6b7aa6"/><circle cx="248.1" cy="158.7" r="2.4" fill="#fff" stroke="#6b7aa6"/><polyline points="254.3,162.1 260.4,165.4 241.5,165.4 235.1,167.0" fill="none" stroke="#9aa5c0" stroke-dasharray="3 2" stroke-width="0.8"/><circle cx="260.4" cy="165.4" r="2.4" fill="#fff" stroke="#6b7aa6"/><circle cx="241.5" cy="165.4" r="2.4" fill="#fff" stroke="#6b7aa6"/><polyline points="54.5,20.2 58.5,24.6 62.5,29.0 66.6,33.4 70.7,38.0 74.8,42.6 78.9,47.2 83.0,51.8 87.1,56.4 91.2,61.0 95.3,65.6 99.4,70.1 103.5,74.5 107.5,78.9 111.5,83.1 115.4,87.2 119.3,91.2 123.1,95.0 126.9,98.7 130.6,102.2 134.2,105.4 137.7,108.5 141.2,111.5 144.7,114.3 148.1,116.9 151.4,119.4 154.7,121.9 158.0,124.2 161.2,126.3 164.4,128.4 167.5,130.4 170.6,132.3 173.7,134.1 176.8,135.9 179.9,137.6 182.9,139.2 185.9,140.8 188.9,142.3 191.9,143.8 194.9,145.2 197.9,146.7 201.0,148.0 204.2,149.3 207.5,150.5 210.9,151.6 214.3,152.6 217.8,153.5 221.2,154.4 224.6,155.2 228.0,155.9 231.3,156.6 234.5,157.3 237.5,157.9 240.4,158.5 243.1,159.0 245.7,159.6 247.9,160.1 250.0,160.6 251.7,161.1 253.1,161.6 254.3,162.1 255.0,162.5 255.4,163.0 255.5,163.4 255.3,163.7 254.8,164.0 254.1,164.3 253.1,164.6 252.0,164.8 250.8,165.0 249.4,165.2 247.9,165.4 246.4,165.5 244.8,165.7 243.2,165.9 241.7,166.0 240.2,166.2 238.7,166.4 237.4,166.6 236.2,166.8 235.1,167.0" fill="none" stroke="#d2561b" stroke-width="1.8"/><circle cx="54.5" cy="20.2" r="3.4" fill="#d2561b"/><text x="60.5" y="23.2" fill="#333">K0</text><circle cx="134.2" cy="105.4" r="3.4" fill="#d2561b"/><text x="140.2" y="108.4" fill="#333">K1</text><circle cx="197.9" cy="146.7" r="3.4" fill="#d2561b"/><text x="203.9" y="149.7" fill="#333">K2</text><circle cx="254.3" cy="162.1" r="3.4" fill="#d2561b"/><text x="260.3" y="165.1" fill="#333">K3</text><circle cx="235.1" cy="167.0" r="3.4" fill="#d2561b"/><text x="241.1" y="170.0" fill="#333">K4</text><rect x="230.1" y="160.2" width="10" height="6" fill="#2c6fb7"/><text x="244.1" y="177.2" fill="#2c6fb7">ship</text></svg><figcaption>Intro fly-in seen from above: knots K0..K4 (orange), handles (white); P<sub>1</sub> and P<sub>2</sub> around a knot are on one line, so the path is C<sup>1</sup>. It ends at K4, behind the ship.</figcaption></figure>
+  <figure><svg viewBox="0 0 330 110" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="8.5"><rect width="330" height="110" fill="#f7f8fb" stroke="#bbb"/><circle cx="190" cy="55" r="22" fill="#d9c7a8" stroke="#8a7a5c"/><text x="190" y="59" text-anchor="middle" fill="#554">rock</text><line x1="20" y1="58" x2="105" y2="58" stroke="#2c9a6b" stroke-width="2"/><circle cx="20" cy="58" r="3" fill="#2c9a6b"/><line x1="105" y1="58" x2="300" y2="58" stroke="#2c9a6b" stroke-width="2" stroke-dasharray="4 3"/><circle cx="300" cy="58" r="3" fill="#2c9a6b"/><circle cx="105" cy="58" r="3" fill="#fff" stroke="#2c9a6b"/><text x="20" y="44" fill="#333">frame n: bolt at a</text><text x="250" y="44" fill="#333">frame n+1: at b</text><text x="165" y="92" text-anchor="middle" fill="#a33">a and b are both outside the rock,</text><text x="165" y="103" text-anchor="middle" fill="#a33">but the segment a-b crosses it</text></svg><figcaption>Why the bolt test uses a segment: between two frames a fast bolt can jump over a small rock (a ray / sphere test on <i>a → b</i> catches it; a point test does not).</figcaption></figure>
+</div>
+
+<h3>Cockpit view, flame and light direction</h3>
+<ul>
+<li>The first cockpit view showed a huge textured disc filling the lower half of the screen. It was the closed base of the nose cone, which faces the camera. I made the cone open-ended and also hid the small glow sprite at the nose (it was a big blue blob right in front of the camera), and added a canopy frame in CSS.</li>
+<li>The engine flames pointed into the engines. A cone's apex is on +y, and I had rotated it by −90° instead of +90° about x. The screenshot made it obvious; the fix is one sign.</li>
+<li>For a while I thought the day / night shading of the planet was mirrored. My test camera had been moved past the planet by a test speed that was too high, so it looked back at the planet from the other side. A test sphere next to a red marker at +x proved that the light was right.</li>
+<li>Collision: a bolt moves 520 m/s plus the ship speed. At 144 Hz that is 4 to 5 m per frame, which is about the radius of the smallest rock, and at 20 fps a bolt would pass a rock easily, so the laser uses the segment test and the unit test <code>a fast bolt does not tunnel</code> checks a bolt that moves 100 m in one frame.</li>
+<li><code>node --test tests/</code> failed on Node 24 (it treats the folder as a module), so the script is now <code>node --test</code>.</li>
+</ul>
+
+<h3>Known limitation</h3>
+<p>The asteroids use the UV coordinates of an icosphere, which are stretched near the two poles; on some rocks a ridge-like pattern shows there (screenshot 05). A triplanar mapping would remove it, but there was no time left for it.</p>
+
+<h2>3 · Scene graph of the ship (S1)</h2>
+<div class="cols c2">
+  <figure><svg viewBox="0 0 240 128" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="9.5"><rect x="5" y="4" width="6" height="6" rx="1" fill="#d9dde6" stroke="#555" stroke-width="0.6"/><text x="15" y="10" fill="#222">ship (root)</text><path d="M11 14 V24 H22" fill="none" stroke="#999" stroke-width="0.8"/><rect x="22" y="19" width="6" height="6" rx="1" fill="#f2a65a" stroke="#555" stroke-width="0.6"/><text x="32" y="25" fill="#222">hull  (banks)</text><path d="M28 29 V39 H39" fill="none" stroke="#999" stroke-width="0.8"/><rect x="39" y="34" width="6" height="6" rx="1" fill="#d9dde6" stroke="#555" stroke-width="0.6"/><text x="49" y="40" fill="#222">cockpit, nose, fin</text><path d="M28 44 V54 H39" fill="none" stroke="#999" stroke-width="0.8"/><rect x="39" y="49" width="6" height="6" rx="1" fill="#f2a65a" stroke="#555" stroke-width="0.6"/><text x="49" y="55" fill="#222">wingL / wingR  (flap)</text><path d="M45 59 V69 H56" fill="none" stroke="#999" stroke-width="0.8"/><rect x="56" y="64" width="6" height="6" rx="1" fill="#d9dde6" stroke="#555" stroke-width="0.6"/><text x="66" y="70" fill="#222">engine</text><path d="M62 74 V84 H73" fill="none" stroke="#999" stroke-width="0.8"/><rect x="73" y="79" width="6" height="6" rx="1" fill="#f2a65a" stroke="#555" stroke-width="0.6"/><text x="83" y="85" fill="#222">ring  (spins)</text><path d="M62 89 V99 H73" fill="none" stroke="#999" stroke-width="0.8"/><rect x="73" y="94" width="6" height="6" rx="1" fill="#f2a65a" stroke="#555" stroke-width="0.6"/><text x="83" y="100" fill="#222">flame  (flickers)</text><path d="M79 104 V114 H90" fill="none" stroke="#999" stroke-width="0.8"/><rect x="90" y="109" width="6" height="6" rx="1" fill="#d9dde6" stroke="#555" stroke-width="0.6"/><text x="100" y="115" fill="#222">glow sprite</text></svg><figcaption>Six levels, with four animated parts (orange).</figcaption></figure>
+  <div><p>Each node stores only a local transform; Three.js computes <i>world = parent.world · local</i>. The wings flap and follow the steering, the engine rings spin, the flames flicker, and the whole hull banks. The root is moved by the flight code and is the "local frame" of the view switch.</p>
+  <table class="data"><tr><th>Technique</th><th>Where</th></tr>
+  <tr><td>Instancing</td><td>asteroids, dust, rock fragments</td></tr>
+  <tr><td>Particles</td><td>explosions, sparks, exhaust</td></tr>
+  <tr><td>Post-processing</td><td>scene pass, bloom, vignette, hit flash</td></tr>
+  <tr><td>Environment map</td><td>sky on hull and glass</td></tr></table></div>
+</div>
+</body></html>

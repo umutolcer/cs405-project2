@@ -25,8 +25,8 @@ export const FLY_LIMIT_Y = 55;
 // ---- chase camera ----
 export const CHASE_OFFSET = [0, 3.4, 14]; // behind and above the ship
 export const CHASE_LOOK_AHEAD = [0, 0.8, -40]; // the camera looks at a point in front of the ship
-export const CHASE_POSITION_TIME = 0.5; // seconds one Bezier segment of the camera takes
-export const CHASE_LOOK_TIME = 0.35;
+export const CHASE_POSITION_TIME = 0.32; // seconds one Bezier segment of the camera takes
+export const CHASE_LOOK_TIME = 0.22;
 
 // ---- asteroids ----
 export const ASTEROID_COUNT = 56;

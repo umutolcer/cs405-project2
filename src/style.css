@@ -29,9 +29,6 @@ html, body {
 .hud-bar.small { height: 4px; }
 .hud-bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #4cc9ff, #7dffc0); }
 .hud-corner { position: absolute; left: 20px; bottom: 16px; font-size: 13px; color: #9db6ea; letter-spacing: 0.08em; text-transform: uppercase; }
-#hud-flash { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 30, 30, 0) 35%, rgba(255, 30, 30, 0.65) 100%); opacity: 0; }
-#hud-flash.go { animation: flash 0.7s ease-out; }
-@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- screens ---------- */
 #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }

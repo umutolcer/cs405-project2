@@ -81,7 +81,6 @@ export class Flow {
         rig.update(dt, game.ship, game.flight);
         if (input.pressed('KeyC')) rig.switchView(game.ship, game.flight);
         if (input.pressed('KeyG')) { this.enterGod(); break; }
-        if (game.events.some((e) => e.type === 'hit')) this.hud.hit();
         if (game.isOver) this.enter('over');
         else if (game.arrived) this.enter('win');
         break;

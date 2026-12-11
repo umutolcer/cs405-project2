@@ -15,7 +15,6 @@ export class Hud {
         <div class="hud-bar small"><div id="hud-throttle"></div></div>
       </div>
       <div id="hud-view" class="hud-corner"></div>
-      <div id="hud-flash"></div>
       <div id="cockpit-frame"><i></i><i></i><i></i></div>`;
     this.lives = root.querySelector('#hud-lives');
     this.score = root.querySelector('#hud-score');
@@ -24,7 +23,6 @@ export class Hud {
     this.speed = root.querySelector('#hud-speed');
     this.throttle = root.querySelector('#hud-throttle');
     this.view = root.querySelector('#hud-view');
-    this.flash = root.querySelector('#hud-flash');
     this.frame = root.querySelector('#cockpit-frame');
     this.root = root;
     this.last = {};
@@ -51,12 +49,5 @@ export class Hud {
     const done = startDistance > 0 ? 1 - Math.min(1, Math.max(0, distance / startDistance)) : 0;
     this.progress.style.width = `${(done * 100).toFixed(1)}%`;
     this.throttle.style.width = `${(((speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN)) * 100).toFixed(0)}%`;
-  }
-
-  // red flash on the screen when the ship is hit (the post-processing flash comes in a later stage)
-  hit() {
-    this.flash.classList.remove('go');
-    void this.flash.offsetWidth; // restart the CSS animation
-    this.flash.classList.add('go');
   }
 }

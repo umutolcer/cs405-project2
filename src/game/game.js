@@ -4,6 +4,7 @@ import { createShip } from './ship.js';
 import { Asteroids } from './asteroids.js';
 import { Laser } from './laser.js';
 import { Particles } from './particles.js';
+import { Dust } from './dust.js';
 import { sphereSphere } from '../math/collision.js';
 import {
   START_LIVES, INVULNERABLE_TIME, BLINK_PERIOD, PLANET_POSITION, WIN_RADIUS,
@@ -19,6 +20,7 @@ export class Game {
     this.asteroids = new Asteroids(textures);
     this.laser = new Laser(scene, textures);
     this.particles = new Particles(scene, textures, this.asteroids.geometry);
+    this.dust = new Dust(scene);
     scene.add(this.ship.root, this.asteroids.mesh);
     this.muzzles = { left: new THREE.Vector3(), right: new THREE.Vector3() };
     this.exhaustTimer = 0;
@@ -32,6 +34,7 @@ export class Game {
     this.flight.reset(startZ);
     this.asteroids.reset();
     this.laser.reset();
+    this.dust.reset();
     this.lives = START_LIVES;
     this.score = 0;
     this.invulnerable = 0;
@@ -64,6 +67,7 @@ export class Game {
     this.updateBlink(dt);
     this.emitExhaust(dt);
     this.particles.update(dt);
+    this.dust.update(this.flight.position, this.flight.speed);
     if (!this.arrived && !this.isOver && this.distanceToTarget <= 0) {
       this.arrived = true;
       this.events.push({ type: 'win' });
@@ -84,13 +88,14 @@ export class Game {
     this.time += dt;
     this.ship.update(dt, this.time, 0, 0.3);
     this.particles.update(dt);
+    this.dust.update(this.flight.position, this.flight.speed);
   }
 
   // Space fires a bolt (limited fire rate); bolts that hit a rock destroy it and give one point
   shoot(dt, input) {
     this.ship.hull.updateWorldMatrix(true, false);
-    this.ship.hull.localToWorld(this.muzzles.left.set(-2.6, -0.12, -0.5));
-    this.ship.hull.localToWorld(this.muzzles.right.set(2.6, -0.12, -0.5));
+    this.ship.hull.localToWorld(this.muzzles.left.set(-1.2, -0.2, -1.8));
+    this.ship.hull.localToWorld(this.muzzles.right.set(1.2, -0.2, -1.8));
     if (!this.isOver && input.down('Space') && this.laser.tryFire(this.muzzles, this.flight.velocity)) {
       this.events.push({ type: 'fire' });
     }
